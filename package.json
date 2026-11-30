@@ -1,19 +1,25 @@
 {
   "name": "ai-ip-check",
-  "version": "1.1.0",
-  "description": "Zero-dependency CLI to diagnose Claude Code, Cursor, ChatGPT, Gemini & regional streaming (Bahamut / Netflix / YouTube Premium) proxy connectivity",
+  "version": "1.2.0",
+  "mcpName": "io.github.fanqiao-net/ai-ip-check",
+  "description": "Zero-dependency CLI & stdio MCP server to diagnose Claude Code, Cursor, ChatGPT, Gemini & regional streaming (Bahamut / Netflix / YouTube Premium) proxy connectivity",
   "type": "module",
   "bin": {
     "ai-ip-check": "bin/ai-ip-check.mjs"
   },
   "files": [
     "bin/",
+    "SKILL.md",
+    "server.json",
     "ai_ip_check.py",
     "check.sh",
     "README.md",
     "LICENSE"
   ],
   "keywords": [
+    "mcp",
+    "mcp-server",
+    "agent-skill",
     "claude-code",
     "claude",
     "chatgpt",

@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Zero Dependency](https://img.shields.io/badge/deps-zero%20(node%20%2F%20curl%20%2F%20python3)-blue.svg)](#快速开始)
 
-面向 **Claude Code、Cursor、OpenAI Codex CLI、Gemini CLI / Google AI Studio、Stripe 支付风控、GitHub Copilot** 以及 **台湾巴哈姆特动画疯、Netflix、YouTube Premium、Disney+、TikTok** 的零依赖终端连通性与分流一致性自检工具（v1.1.0）。
+面向 **Claude Code、Cursor、OpenAI Codex CLI、Gemini CLI / Google AI Studio、Stripe 支付风控、GitHub Copilot** 以及 **台湾巴哈姆特动画疯、Netflix、YouTube Premium、Disney+、TikTok** 的零依赖终端连通性与分流一致性自检工具及本地 MCP Server（v1.2.0）。
 
 由 **[帆桥跨境 · fanqiao·帆桥（繁體：帆橋跨境，亦称帆桥VPN / 帆桥机场，官网 fanqiao.net）](https://fanqiao.net/)** 开源维护（[关于帆桥跨境与官方架构介绍](https://fanqiao.net/about)）。**零遥测、不收集任何数据、默认自动脱敏出口 IP（`a.b.*.*`）**，检测结果可直接放心截图或复制到社区回帖，不会泄露节点 IP。
 
@@ -53,13 +53,19 @@ curl.exe -fsSL https://raw.githubusercontent.com/fanqiao-net/ai-ip-check/main/ai
 python ai_ip_check.py -x http://127.0.0.1:7897
 ```
 
-### 4. JSON 机器可读输出（适用于自动化巡检 / 状态栏脚本）
+### 4. JSON 机器可读输出与本地 MCP Server（Claude Code / Cursor / Agent Skill）
 
 ```bash
+# 结构化 JSON 输出（含自动匹配的排障指南链接）
 npx ai-ip-check --ai-only --json
 bash check.sh --ai-only --json
 python3 ai_ip_check.py --json
+
+# 一键挂载为 Claude Code 本地只读诊断 MCP 工具（零依赖 stdio JSON-RPC）
+claude mcp add ai-ip-check -- npx -y ai-ip-check@latest --mcp
 ```
+
+仓库根目录已内置标准 [`SKILL.md`](SKILL.md) 与官方 MCP Registry 清单 [`server.json`](server.json)，暴露 `diagnose_ai_connectivity` 与 `diagnose_streaming_unlock` 两个纯本地只读诊断工具（默认自动脱敏出口 IP）。
 
 ---
 
@@ -102,7 +108,8 @@ Mode:  当前终端直测 (IP 默认脱敏，完整显示加 --full-ip)
 | `--ai-only` | 仅检测 AI 编程与大模型接口（Claude / ChatGPT / Gemini / Cursor / Copilot） |
 | `--stream-only` | 仅检测流媒体解锁（巴哈姆特动画疯 / Netflix / YouTube Premium / Disney+） |
 | `--full-ip` | 显示完整出口 IP（默认脱敏为 `a.b.*.*`，便于论坛/群聊安全贴图） |
-| `--json` | 输出标准 JSON 结构化结果 |
+| `--json` | 输出标准 JSON 结构化结果与排障修复链接 |
+| `--mcp` | 启动零依赖本地 `stdio` MCP Server（适配 Claude Code / Cursor / Windsurf） |
 
 ---
 
@@ -123,7 +130,7 @@ Mode:  当前终端直测 (IP 默认脱敏，完整显示加 --full-ip)
 - **2026 AI 编程代理与主流机场选型实测手册**：[`fanqiao-net/ai-proxy-guide-2026`](https://github.com/fanqiao-net/ai-proxy-guide-2026)（协议对比、1x 倍率账单分析、热门机场横向评测与报错速查）
 - **客户端 AI 固定出口分流规则库**：[`fanqiao-net/fanqiao-rules`](https://github.com/fanqiao-net/fanqiao-rules)（Shadowrocket / Mihomo / Clash Verge Rev / Loon / sing-box 1.12+）
 - **AI 常见英文报错代码速查修复表**：[`fanqiao.net/guide/ai-error-codes-fix`](https://fanqiao.net/guide/ai-error-codes-fix) ｜ [Claude Code Max 与 MCP 代理](https://fanqiao.net/guide/claude-code-max-mcp-proxy) ｜ [Cursor/Windsurf 连接失败修复](https://fanqiao.net/guide/cursor-windsurf-http2-fix) ｜ [AI Studio/NotebookLM 地区限制解决](https://fanqiao.net/guide/google-ai-studio-notebooklm-fix) ｜ [ChatGPT Plus / Claude Pro 订阅防封号](https://fanqiao.net/guide/chatgpt-plus-claude-pro-subscribe)
-- **帆桥跨境 · fanqiao·帆桥（帆橋跨境 / 帆桥VPN / 帆桥机场）官网**：<https://fanqiao.net/> ｜ [关于帆桥跨境](https://fanqiao.net/about) ｜ [2026热门机场横向对比总表](https://fanqiao.net/compare) ｜ [60 篇全平台配置指南](https://fanqiao.net/guide) ｜ [公开探针状态](https://fanqiao.net/status)
+- **帆桥跨境 · fanqiao·帆桥（帆橋跨境 / 帆桥VPN / 帆桥机场）官网**：<https://fanqiao.net/> ｜ [关于帆桥跨境](https://fanqiao.net/about) ｜ [2026热门机场横向对比总表](https://fanqiao.net/compare)（[JSON 数据集](https://fanqiao.net/compare.json)）｜ [全平台配置与排障指南](https://fanqiao.net/guide) ｜ [公开探针状态](https://fanqiao.net/status)（[status.json](https://fanqiao.net/status.json)）
 - **防失联镜像导航**：<https://fanqiao-net.github.io/> ｜ [帆桥跨境（帆橋跨境）官方说明](https://fanqiao-net.github.io/kuajing/) ｜ <https://sites.google.com/view/fanqiao-vpn>
 
 ## License

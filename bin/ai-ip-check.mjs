@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * ai-ip-check — Concurrent zero-dependency Node.js CLI for AI Coding (Claude / ChatGPT / Gemini / Cursor)
- * & Regional Streaming (Bahamut / Netflix / YouTube Premium / Disney+ / TikTok) connectivity diagnostics.
+ * ai-ip-check — Concurrent zero-dependency Node.js CLI & local stdio MCP server for AI Coding
+ * (Claude / ChatGPT / Gemini / Cursor) & Regional Streaming (Bahamut / Netflix / YouTube Premium / Disney+ / TikTok)
+ * connectivity diagnostics.
  *
- * Works on Windows, macOS, and Linux with Node.js 18+ standard library only (supports HTTP proxy CONNECT).
+ * Works on Windows, macOS, and Linux with Node.js 18+ standard library only (supports HTTP proxy CONNECT & MCP JSON-RPC).
  * Repository: https://github.com/fanqiao-net/ai-ip-check | Homepage: https://fanqiao.net/guide/ai-coding
  */
 import http from 'node:http';
 import https from 'node:https';
 import tls from 'node:tls';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
+const CANONICAL_GUIDE = 'https://fanqiao.net/guide/ai-coding';
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const AI_BLOCKED = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU']);
@@ -49,11 +51,13 @@ function parseArgs(argv) {
     streamOnly: false,
     fullIp: false,
     jsonOut: false,
+    mcp: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') opts.help = true;
+    else if (a === '--mcp' || a === 'mcp') opts.mcp = true;
     else if (a === '--ai-only') opts.aiOnly = true;
     else if (a === '--stream-only') opts.streamOnly = true;
     else if (a === '--full-ip') opts.fullIp = true;
@@ -65,9 +69,9 @@ function parseArgs(argv) {
       opts.proxy = a.slice(8);
       opts.explicitProxy = true;
     } else if ((a === '-m' || a === '--timeout') && argv[i + 1]) {
-      opts.timeoutSec = Math.max(1, parseFloat(argv[++i]) || 8.0);
+      opts.timeoutSec = Math.max(1, Math.min(30, parseFloat(argv[++i]) || 8.0));
     } else if (a.startsWith('--timeout=')) {
-      opts.timeoutSec = Math.max(1, parseFloat(a.slice(10)) || 8.0);
+      opts.timeoutSec = Math.max(1, Math.min(30, parseFloat(a.slice(10)) || 8.0));
     }
   }
   return opts;
@@ -224,35 +228,11 @@ function dispPad(s, width) {
   return s + ' '.repeat(Math.max(0, width - dispWidth(s)));
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.help) {
-    console.log(`ai-ip-check v${VERSION} — AI Coding & Regional Streaming Connectivity Diagnostic CLI
-
-Usage:
-  npx ai-ip-check [options]
-
-Options:
-  -x, --proxy <url>     HTTP/HTTPS proxy URL, e.g. http://127.0.0.1:7897
-  -m, --timeout <sec>   Timeout per probe in seconds (default: 8)
-      --ai-only         Run AI & developer API checks only
-      --stream-only     Run streaming unlock checks only
-      --full-ip         Display full exit IP without masking
-      --json            Output structured JSON
-  -h, --help            Show help`);
-    return 0;
-  }
-
-  const runAi = !args.streamOnly;
-  const runStream = !args.aiOnly;
-  const tty = Boolean(process.stdout.isTTY) && !args.jsonOut;
-  const C_RST = tty ? '\x1b[0m' : '';
-  const C_BLD = tty ? '\x1b[1m' : '';
-  const C_DIM = tty ? '\x1b[2m' : '';
-  const C_GRN = tty ? '\x1b[32m' : '';
-  const C_YLW = tty ? '\x1b[33m' : '';
-  const C_RED = tty ? '\x1b[31m' : '';
-  const C_CYN = tty ? '\x1b[36m' : '';
+export async function runDiagnostics(opts) {
+  const runAi = !opts.streamOnly;
+  const runStream = !opts.aiOnly;
+  const proxy = opts.proxy || '';
+  const timeoutSec = Math.max(1, Math.min(25, Number(opts.timeoutSec) || 8.0));
 
   const tasks = {
     cf_trace: ['https://www.cloudflare.com/cdn-cgi/trace', null],
@@ -285,7 +265,7 @@ Options:
   }
 
   const entries = await Promise.all(
-    Object.entries(tasks).map(async ([k, [u, h]]) => [k, await httpFetch(u, args.proxy, args.timeoutSec, h)])
+    Object.entries(tasks).map(async ([k, [u, h]]) => [k, await httpFetch(u, proxy, timeoutSec, h)])
   );
   const raw = Object.fromEntries(entries);
 
@@ -309,11 +289,14 @@ Options:
     } catch {}
   }
 
-  const maskedDefault = maskIp(cfIp, args.fullIp);
+  const maskedDefault = maskIp(cfIp, Boolean(opts.fullIp));
   const results = [];
   const warnings = [];
+  const guides = new Set([CANONICAL_GUIDE]);
+
   if (cfLoc === 'CN') {
     warnings.push('当前终端默认出口为中国大陆 [CN]：请开启客户端 TUN 虚拟网卡模式或配置 HTTPS_PROXY。');
+    guides.add('https://fanqiao.net/guide/tun-mode');
   }
 
   const add = (category, name, status, region, latency_ms, detail) => {
@@ -330,16 +313,18 @@ Options:
     const ckv = cCode === 200 ? parseTrace(cBody) : {};
     claudeIp = ckv.ip || '';
     claudeLoc = ckv.loc || '';
-    const cmask = maskIp(claudeIp, args.fullIp);
+    const cmask = maskIp(claudeIp, Boolean(opts.fullIp));
     if (cCode === 200 && claudeLoc) {
       if (AI_BLOCKED.has(claudeLoc)) {
         add('ai', 'Claude Web (claude.ai)', 'fail', claudeLoc, cMs, `出口位于受限地区 (${cmask})`);
         warnings.push(`Claude 落入不支持地区 [${claudeLoc}]：请将 Claude 策略组固定到美国 AI 或台湾家宽节点。`);
+        guides.add('https://fanqiao.net/guide/claude-region');
       } else {
         add('ai', 'Claude Web (claude.ai)', 'ok', claudeLoc, cMs, `出口 ${cmask}`);
       }
     } else {
       add('ai', 'Claude Web (claude.ai)', 'fail', '', cMs, `连接失败 (HTTP ${cCode})`);
+      guides.add('https://fanqiao.net/guide/claude-code-max-mcp-proxy');
     }
 
     const [aCode, aMs] = raw.anthropic_api;
@@ -347,6 +332,7 @@ Options:
       add('ai', 'Claude Code API', 'ok', claudeLoc, aMs, 'api.anthropic.com 握手正常');
     } else if (aCode === 403) {
       add('ai', 'Claude Code API', 'fail', claudeLoc, aMs, 'HTTP 403 被防火墙或地区策略拦截');
+      guides.add('https://fanqiao.net/guide/claude-code-max-mcp-proxy');
     } else {
       add('ai', 'Claude Code API', 'fail', '', aMs, `连接异常 (HTTP ${aCode})`);
     }
@@ -355,15 +341,18 @@ Options:
     const gkv = gtCode === 200 ? parseTrace(gtBody) : {};
     gptIp = gkv.ip || '';
     gptLoc = gkv.loc || '';
-    const gmask = maskIp(gptIp, args.fullIp);
+    const gmask = maskIp(gptIp, Boolean(opts.fullIp));
 
     const [giCode, giMs, , , giBody] = raw.gpt_ios;
     if (giCode === 200 && giBody.includes('"status":"normal"')) {
       add('ai', 'ChatGPT (Web + App)', AI_BLOCKED.has(gptLoc) ? 'warn' : 'ok', gptLoc, giMs, `网页与移动端完整解锁 (${gmask})`);
     } else if (/unsupported_country|vpn_detected|disallowed_isp/i.test(giBody)) {
       add('ai', 'ChatGPT (Web + App)', 'warn', gptLoc, giMs, `移动端受限或被识别机房代理 (${gmask})`);
+      guides.add('https://fanqiao.net/guide/chatgpt-error');
+      guides.add('https://fanqiao.net/guide/taiwan-native-ip');
     } else if (giCode === 403) {
       add('ai', 'ChatGPT (Web + App)', 'warn', gptLoc, giMs, `触发 Cloudflare 盾或风控 (${gmask})`);
+      guides.add('https://fanqiao.net/guide/chatgpt-error');
     } else {
       add('ai', 'ChatGPT (Web + App)', 'fail', gptLoc, giMs, `不可用 (HTTP ${giCode})`);
     }
@@ -373,6 +362,7 @@ Options:
       add('ai', 'OpenAI Codex / API', 'ok', gptLoc, oaMs, 'api.openai.com 鉴权端点可达');
     } else if (oaCode === 403 || oaBody.includes('unsupported_country_region_territory')) {
       add('ai', 'OpenAI Codex / API', 'fail', gptLoc, oaMs, '地区受限 (unsupported_country)');
+      guides.add('https://fanqiao.net/guide/chatgpt-error');
     } else {
       add('ai', 'OpenAI Codex / API', 'fail', '', oaMs, `连接异常 (HTTP ${oaCode})`);
     }
@@ -385,11 +375,13 @@ Options:
     } else {
       add('ai', 'Google Gemini Web', 'fail', '', gmMs, `当前出口未开放 (${gmCode})`);
       warnings.push('Google Gemini 不可用：切勿将 Google / AI 服务策略组指向香港或无 AI 节点。');
+      guides.add('https://fanqiao.net/guide/google-ai-studio-notebooklm-fix');
     }
 
     const [gmaCode, gmaMs, , , gmaBody] = raw.gemini_api;
     if (gmaBody.toLowerCase().includes('user location is not supported')) {
       add('ai', 'Gemini API / AI Studio', 'fail', '', gmaMs, 'User location is not supported');
+      guides.add('https://fanqiao.net/guide/google-ai-studio-notebooklm-fix');
     } else if (gmaCode === 400 || gmaCode === 403) {
       add('ai', 'Gemini API / AI Studio', 'ok', '', gmaMs, 'generativelanguage API 正常');
     } else {
@@ -402,8 +394,10 @@ Options:
       add('ai', 'Cursor & Copilot', 'ok', '', cuMs, `Cursor ${cuMs}ms / Copilot ${cpMs}ms`);
     } else if (cuCode === 200 || cpCode === 200) {
       add('ai', 'Cursor & Copilot', 'warn', '', cuMs, `Cursor HTTP ${cuCode} / Copilot HTTP ${cpCode}`);
+      guides.add('https://fanqiao.net/guide/cursor-windsurf-http2-fix');
     } else {
       add('ai', 'Cursor & Copilot', 'fail', '', cuMs, `Cursor HTTP ${cuCode} / Copilot HTTP ${cpCode}`);
+      guides.add('https://fanqiao.net/guide/cursor-windsurf-http2-fix');
     }
 
     const [asCode, asMs, asUrl] = raw.aistudio;
@@ -411,6 +405,7 @@ Options:
       add('ai', 'Google AI Studio', 'ok', '', asMs, 'aistudio.google.com 正常开放');
     } else {
       add('ai', 'Google AI Studio', 'warn', '', asMs, `当前出口地区受限或需验证 (${asCode})`);
+      guides.add('https://fanqiao.net/guide/google-ai-studio-notebooklm-fix');
     }
 
     const [stCode, stMs] = raw.stripe;
@@ -427,6 +422,7 @@ Options:
       add('stream', '巴哈姆特动画疯', 'ok', 'TW', bhMs, '台湾原生/家宽解锁');
     } else {
       add('stream', '巴哈姆特动画疯', 'warn', '', bhMs, '仅限台湾原生 IP 解锁');
+      guides.add('https://fanqiao.net/guide/taiwan-native-ip');
     }
 
     const [nfCode, nfMs, nfUrl, nfHdrs] = raw.nf_nonorig;
@@ -437,8 +433,10 @@ Options:
       add('stream', 'Netflix', 'ok', nfReg, nfMs, '完整解锁非自制剧与自制剧');
     } else if (raw.nf_orig[0] === 200) {
       add('stream', 'Netflix', 'warn', '', nfMs, '仅解锁 Netflix 自制剧 (Originals Only)');
+      guides.add('https://fanqiao.net/guide/streaming-unlock');
     } else {
       add('stream', 'Netflix', 'fail', '', nfMs, `当前出口未解锁 (HTTP ${nfCode})`);
+      guides.add('https://fanqiao.net/guide/streaming-unlock');
     }
 
     const [ytCode, ytMs, , , ytBody] = raw.yt_red;
@@ -467,35 +465,265 @@ Options:
       add('stream', 'TikTok', 'ok', ttReg, ttMs, '海外区域访问正常');
     } else {
       add('stream', 'TikTok', 'warn', ttReg, ttMs, `出口受限（请避开香港/大陆节点，HTTP ${ttCode}）`);
+      guides.add('https://fanqiao.net/guide/tiktok-china-sim-black-screen-fix');
     }
   }
 
-  if (args.jsonOut) {
-    console.log(
-      JSON.stringify(
-        {
-          version: VERSION,
-          exit: { ip: maskedDefault, country: cfLoc, asn: asnInfo, type: ipType, colo: cfColo },
-          warnings,
-          results,
+  return {
+    version: VERSION,
+    canonical_url: CANONICAL_GUIDE,
+    exit: { ip: maskedDefault, country: cfLoc, asn: asnInfo, type: ipType, colo: cfColo },
+    split_routing:
+      runAi && claudeIp && gptIp && claudeIp !== gptIp
+        ? {
+            detected: true,
+            claude: `${maskIp(claudeIp, Boolean(opts.fullIp))} [${claudeLoc}]`,
+            chatgpt: `${maskIp(gptIp, Boolean(opts.fullIp))} [${gptLoc}]`,
+          }
+        : { detected: false },
+    warnings,
+    results,
+    remediation_guides: Array.from(guides),
+  };
+}
+
+const MCP_TOOLS = [
+  {
+    name: 'diagnose_ai_connectivity',
+    title: 'Diagnose AI Coding & LLM API Proxy Connectivity',
+    description:
+      'Run a fast, zero-telemetry local connectivity & exit-region check for Claude Code, Anthropic API, ChatGPT, OpenAI API, Google Gemini / AI Studio, Cursor, GitHub Copilot, and Stripe. Masks exit IP by default (a.b.*.*) and identifies TUN/proxy bypass, Hong Kong region blocks, and datacenter ASN risk.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proxy: {
+          type: 'string',
+          description: 'Optional local HTTP/HTTPS proxy URL to test (e.g. http://127.0.0.1:7897). Uses current terminal environment if omitted.',
         },
-        null,
-        2
-      )
-    );
+        timeout_sec: {
+          type: 'number',
+          description: 'Per-probe timeout in seconds (1 to 25, default 8).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  },
+  {
+    name: 'diagnose_streaming_unlock',
+    title: 'Diagnose Regional Streaming Unlock Status',
+    description:
+      'Check regional unlock status for Taiwan Bahamut Anime Crazy (動畫瘋), Netflix Non-Originals, YouTube Premium, Disney+, and TikTok from the local network or a specified HTTP proxy, with masked exit IP.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proxy: {
+          type: 'string',
+          description: 'Optional local HTTP/HTTPS proxy URL to test (e.g. http://127.0.0.1:7897).',
+        },
+        timeout_sec: {
+          type: 'number',
+          description: 'Per-probe timeout in seconds (1 to 25, default 8).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  },
+];
+
+function startMcpServer(defaultOpts) {
+  let useContentLength = false;
+  const writeMsg = (obj) => {
+    const payload = JSON.stringify(obj);
+    if (useContentLength) {
+      const len = Buffer.byteLength(payload, 'utf8');
+      process.stdout.write(`Content-Length: ${len}\r\n\r\n${payload}`);
+    } else {
+      process.stdout.write(`${payload}\n`);
+    }
+  };
+
+  const handleRpc = async (msg) => {
+    if (!msg || typeof msg !== 'object') return;
+    const { id, method, params } = msg;
+    const isNotification = id === undefined || id === null;
+    try {
+      if (method === 'initialize') {
+        const clientVer = String(params?.protocolVersion || '');
+        const supported = ['2025-06-18', '2025-03-26', '2024-11-05'];
+        const negotiated = supported.includes(clientVer) ? clientVer : '2025-06-18';
+        writeMsg({
+          jsonrpc: '2.0',
+          id,
+          result: {
+            protocolVersion: negotiated,
+            capabilities: { tools: { listChanged: false } },
+            serverInfo: {
+              name: 'ai-ip-check',
+              title: 'AI Coding & Streaming Proxy Connectivity Checker',
+              version: VERSION,
+            },
+            instructions:
+              'Use diagnose_ai_connectivity when Claude Code, Cursor, Codex, Gemini, or ChatGPT fails with region blocks, HTTP 403, or timeouts. Exit IPs are masked by default; never ask the user to expose raw proxy server IPs.',
+          },
+        });
+        return;
+      }
+      if (isNotification) return;
+      if (method === 'ping') {
+        writeMsg({ jsonrpc: '2.0', id, result: {} });
+        return;
+      }
+      if (method === 'tools/list') {
+        writeMsg({ jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } });
+        return;
+      }
+      if (method === 'tools/call') {
+        const toolName = params?.name;
+        const toolArgs = params?.arguments || {};
+        if (toolName !== 'diagnose_ai_connectivity' && toolName !== 'diagnose_streaming_unlock') {
+          writeMsg({
+            jsonrpc: '2.0',
+            id,
+            error: { code: -32602, message: `Unknown tool: ${toolName}` },
+          });
+          return;
+        }
+        const report = await runDiagnostics({
+          proxy: typeof toolArgs.proxy === 'string' && toolArgs.proxy.trim() ? toolArgs.proxy.trim() : defaultOpts.proxy,
+          timeoutSec: toolArgs.timeout_sec ?? defaultOpts.timeoutSec,
+          aiOnly: toolName === 'diagnose_ai_connectivity',
+          streamOnly: toolName === 'diagnose_streaming_unlock',
+          fullIp: false,
+        });
+        writeMsg({
+          jsonrpc: '2.0',
+          id,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(report, null, 2) }],
+            structuredContent: report,
+            isError: false,
+          },
+        });
+        return;
+      }
+      writeMsg({
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32601, message: `Method not found: ${method}` },
+      });
+    } catch (err) {
+      if (!isNotification) {
+        writeMsg({
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32603, message: String(err?.message || err) },
+        });
+      }
+    }
+  };
+
+  let buf = Buffer.alloc(0);
+  process.stdin.on('data', (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    while (buf.length > 0) {
+      const headStr = buf.subarray(0, Math.min(buf.length, 256)).toString('utf8');
+      if (/^Content-Length:/i.test(headStr)) {
+        useContentLength = true;
+        const sepIdx = buf.indexOf('\r\n\r\n');
+        const altIdx = sepIdx === -1 ? buf.indexOf('\n\n') : -1;
+        const hdrEnd = sepIdx !== -1 ? sepIdx : altIdx;
+        const sepLen = sepIdx !== -1 ? 4 : 2;
+        if (hdrEnd === -1) break;
+        const hdrText = buf.subarray(0, hdrEnd).toString('utf8');
+        const m = hdrText.match(/Content-Length:\s*(\d+)/i);
+        if (!m) {
+          buf = buf.subarray(hdrEnd + sepLen);
+          continue;
+        }
+        const bodyLen = parseInt(m[1], 10);
+        if (buf.length < hdrEnd + sepLen + bodyLen) break;
+        const jsonSlice = buf.subarray(hdrEnd + sepLen, hdrEnd + sepLen + bodyLen).toString('utf8');
+        buf = buf.subarray(hdrEnd + sepLen + bodyLen);
+        try {
+          handleRpc(JSON.parse(jsonSlice));
+        } catch {}
+      } else {
+        const nl = buf.indexOf(0x0a);
+        if (nl === -1) break;
+        const line = buf.subarray(0, nl).toString('utf8').trim();
+        buf = buf.subarray(nl + 1);
+        if (!line) continue;
+        try {
+          handleRpc(JSON.parse(line));
+        } catch {}
+      }
+    }
+  });
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log(`ai-ip-check v${VERSION} — AI Coding & Regional Streaming Connectivity Diagnostic CLI & MCP
+
+Usage:
+  npx ai-ip-check [options]
+  npx ai-ip-check --mcp
+
+Options:
+  -x, --proxy <url>     HTTP/HTTPS proxy URL, e.g. http://127.0.0.1:7897
+  -m, --timeout <sec>   Timeout per probe in seconds (default: 8)
+      --ai-only         Run AI & developer API checks only
+      --stream-only     Run streaming unlock checks only
+      --full-ip         Display full exit IP without masking
+      --json            Output structured JSON
+      --mcp             Start zero-dependency stdio MCP JSON-RPC server
+  -h, --help            Show help`);
     return 0;
   }
+
+  if (args.mcp) {
+    startMcpServer(args);
+    return null;
+  }
+
+  const report = await runDiagnostics(args);
+  if (args.jsonOut) {
+    console.log(JSON.stringify(report, null, 2));
+    return 0;
+  }
+
+  const tty = Boolean(process.stdout.isTTY);
+  const C_RST = tty ? '\x1b[0m' : '';
+  const C_BLD = tty ? '\x1b[1m' : '';
+  const C_DIM = tty ? '\x1b[2m' : '';
+  const C_GRN = tty ? '\x1b[32m' : '';
+  const C_YLW = tty ? '\x1b[33m' : '';
+  const C_RED = tty ? '\x1b[31m' : '';
+  const C_CYN = tty ? '\x1b[36m' : '';
 
   console.log(`\n${C_BLD}=== AI Coding & Streaming Connectivity Diagnostic (v${VERSION}) ===${C_RST}`);
   const mode = args.proxy ? `Proxy ${args.proxy}` : '当前终端直测';
   console.log(`${C_DIM}Mode:  ${mode} (IP 默认脱敏，完整显示加 --full-ip)${C_RST}`);
   console.log(`\n${C_BLD}[1] 终端默认出口画像${C_RST}`);
-  console.log(`  默认出口 IP : ${C_CYN}${maskedDefault}${C_RST} (${cfLoc || '未知'})`);
-  if (asnInfo) console.log(`  所属运营商  : ${asnInfo} (${ipType})`);
-  if (cfColo) console.log(`  边缘接入点  : Cloudflare ${cfColo}`);
+  console.log(`  默认出口 IP : ${C_CYN}${report.exit.ip}${C_RST} (${report.exit.country || '未知'})`);
+  if (report.exit.asn) console.log(`  所属运营商  : ${report.exit.asn} (${report.exit.type})`);
+  if (report.exit.colo) console.log(`  边缘接入点  : Cloudflare ${report.exit.colo}`);
 
   const renderCat = (cat, title) => {
-    const sub = results.filter((r) => r.category === cat);
+    const sub = report.results.filter((r) => r.category === cat);
     if (!sub.length) return;
     console.log(`\n${C_BLD}${title}${C_RST}`);
     for (const r of sub) {
@@ -512,22 +740,26 @@ Options:
   };
 
   renderCat('ai', '[2] AI 编程与大模型连通性');
-  if (runAi && claudeIp && gptIp && claudeIp !== gptIp) {
+  if (report.split_routing?.detected) {
     console.log(
-      `  ${C_CYN}↳ 检测到按服务智能分流：Claude (${maskIp(claudeIp, args.fullIp)} [${claudeLoc}]) ≠ ChatGPT (${maskIp(gptIp, args.fullIp)} [${gptLoc}])${C_RST}`
+      `  ${C_CYN}↳ 检测到按服务智能分流：Claude (${report.split_routing.claude}) ≠ ChatGPT (${report.split_routing.chatgpt})${C_RST}`
     );
   }
   renderCat('stream', '[3] 台湾与全球流媒体解锁');
 
-  if (warnings.length) {
+  if (report.warnings.length) {
     console.log(`\n${C_BLD}[诊断建议]${C_RST}`);
-    for (const w of warnings) console.log(`  ${C_YLW}• ${w}${C_RST}`);
+    for (const w of report.warnings) console.log(`  ${C_YLW}• ${w}${C_RST}`);
   }
 
   console.log(
-    `\n${C_DIM}npm: npx ai-ip-check  |  Repo: https://github.com/fanqiao-net/ai-ip-check  |  指南: https://fanqiao.net/guide/ai-coding?utm_source=npm-ipcheck${C_RST}\n`
+    `\n${C_DIM}npm: npx ai-ip-check  |  MCP: npx ai-ip-check --mcp  |  指南: https://fanqiao.net/guide/ai-coding?utm_source=npm-ipcheck${C_RST}\n`
   );
   return 0;
 }
 
-main().then((code) => process.exit(code));
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('ai-ip-check') || process.argv[1]?.endsWith('ai-ip-check.mjs')) {
+  main().then((code) => {
+    if (typeof code === 'number') process.exit(code);
+  });
+}
