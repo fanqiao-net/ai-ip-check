@@ -65,7 +65,7 @@ python3 ai_ip_check.py --json
 claude mcp add ai-ip-check -- npx -y ai-ip-check@latest --mcp
 ```
 
-仓库根目录已内置标准 [`SKILL.md`](SKILL.md) 与官方 MCP Registry 清单 [`server.json`](server.json)，暴露 `diagnose_ai_connectivity` 与 `diagnose_streaming_unlock` 两个纯本地只读诊断工具（默认自动脱敏出口 IP）。
+仓库根目录已内置标准 [`SKILL.md`](SKILL.md) 与官方 MCP Registry 清单 [`server.json`](server.json)（已正式收录于官方注册表 `registry.modelcontextprotocol.io`：`io.github.fanqiao-net/ai-ip-check`），暴露 `diagnose_ai_connectivity` 与 `diagnose_streaming_unlock` 两个纯本地只读诊断工具（默认自动脱敏出口 IP）。
 
 ---
 

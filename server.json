@@ -1,8 +1,8 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.fanqiao-net/ai-ip-check",
   "title": "AI Coding & Streaming Proxy Connectivity Diagnostic",
-  "description": "Zero-dependency local MCP diagnostic tool for Claude Code, Cursor, ChatGPT, Gemini & streaming proxy routing.",
+  "description": "Zero-dependency MCP diagnostic for Claude Code, Cursor, ChatGPT, Gemini & streaming proxy routing.",
   "version": "1.2.0",
   "websiteUrl": "https://fanqiao.net/guide/ai-coding",
   "repository": {
