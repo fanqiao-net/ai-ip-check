@@ -11,7 +11,7 @@ import http from 'node:http';
 import https from 'node:https';
 import tls from 'node:tls';
 
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const CANONICAL_GUIDE = 'https://fanqiao.net/guide/ai-coding';
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
