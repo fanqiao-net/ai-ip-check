@@ -1,0 +1,66 @@
+name: Publish Package & MCP Registry
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to npm & MCP Registry (OIDC)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: Validate syntax & MCP schema
+        run: |
+          bash -n check.sh
+          python3 -m py_compile ai_ip_check.py
+          node --check bin/ai-ip-check.mjs
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
+          ./mcp-publisher validate server.json
+
+      - name: Publish to npm via GitHub OIDC
+        run: |
+          VER=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
+          CODE=$(curl -sS -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/ai-ip-check/${VER}")
+          if [ "$CODE" = "200" ]; then
+            echo "ai-ip-check@${VER} already exists on npm, skipping npm publish."
+          else
+            npm publish --provenance --access public
+          fi
+
+      - name: Wait for npm registry propagation & publish to Official MCP Registry
+        run: |
+          VER=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
+          for i in $(seq 1 24); do
+            CODE=$(curl -sS -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/ai-ip-check/${VER}")
+            if [ "$CODE" = "200" ]; then
+              echo "npm registry confirmed ai-ip-check@${VER} (attempt ${i})."
+              break
+            fi
+            echo "Waiting for npm async scan to expose ai-ip-check@${VER} (attempt ${i}/24, status=${CODE})..."
+            sleep 5
+          done
+          MCP_VER=$(curl -fsSL "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.fanqiao-net%2Fai-ip-check/versions/latest" | python3 -c "import json,sys; print(json.load(sys.stdin).get('server',{}).get('version',''))" || true)
+          if [ "$MCP_VER" = "$VER" ]; then
+            echo "MCP Registry already at ${VER}, skipping."
+          else
+            ./mcp-publisher login github-oidc
+            ./mcp-publisher publish server.json
+          fi
