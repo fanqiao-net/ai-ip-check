@@ -3,7 +3,7 @@
   "name": "io.github.fanqiao-net/ai-ip-check",
   "title": "AI Coding & Streaming Proxy Connectivity Diagnostic",
   "description": "Zero-dependency MCP diagnostic for Claude Code, Cursor, ChatGPT, Gemini & streaming proxy routing.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "websiteUrl": "https://fanqiao.net/guide/ai-coding",
   "repository": {
     "url": "https://github.com/fanqiao-net/ai-ip-check",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "ai-ip-check",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "transport": {
         "type": "stdio"
       },

@@ -1,6 +1,6 @@
 {
   "name": "ai-ip-check",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "mcpName": "io.github.fanqiao-net/ai-ip-check",
   "description": "Zero-dependency CLI & stdio MCP server to diagnose Claude Code, Cursor, ChatGPT, Gemini & regional streaming (Bahamut / Netflix / YouTube Premium) proxy connectivity",
   "type": "module",
