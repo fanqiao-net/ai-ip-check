@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/ai-ip-check.svg)](https://www.npmjs.com/package/ai-ip-check)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Zero Dependency](https://img.shields.io/badge/deps-zero%20(node%20%2F%20curl%20%2F%20python3)-blue.svg)](#快速开始)
+[![fanqiao-net/ai-ip-check MCP server](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check/badges/score.svg)](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check)
 
 面向 **Claude Code、Cursor、OpenAI Codex CLI、Gemini CLI / Google AI Studio、Stripe 支付风控、GitHub Copilot** 以及 **台湾巴哈姆特动画疯、Netflix、YouTube Premium、Disney+、TikTok** 的零依赖终端连通性与分流一致性自检工具及本地 MCP Server（v1.2.2）。
 
@@ -68,6 +69,15 @@ claude mcp add ai-ip-check -- npx -y ai-ip-check@latest --mcp
 仓库根目录已内置标准 [`SKILL.md`](SKILL.md) 与官方 MCP Registry 清单 [`server.json`](server.json)（已正式收录于官方注册表 `registry.modelcontextprotocol.io`：`io.github.fanqiao-net/ai-ip-check`），暴露 `diagnose_ai_connectivity` 与 `diagnose_streaming_unlock` 两个纯本地只读诊断工具（默认自动脱敏出口 IP）。
 
 ---
+
+## 在 Glama 上试用 MCP Server
+
+本工具的 MCP Server 已收录于 [Glama MCP 目录](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check)。安装前可以在那里：
+
+- 浏览它暴露的工具（`diagnose_ai_connectivity`、`diagnose_streaming_unlock`）并查看质量评分；
+- 用 [MCP Inspector](https://glama.ai/mcp/inspector) 在线试调。
+
+[![fanqiao-net/ai-ip-check MCP server](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check/badges/card.svg)](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check)
 
 ## 输出示例
 
