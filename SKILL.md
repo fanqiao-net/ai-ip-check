@@ -1,6 +1,6 @@
 ---
 name: ai-ip-check
-description: Zero-dependency local proxy & exit-IP diagnostic CLI and MCP tool for Claude Code, Cursor, Codex, Gemini, and regional streaming (Taiwan Bahamut / Netflix / YouTube Premium). Use when diagnosing "App unavailable in your country", "Unable to connect to Anthropic services", HTTP 403, Cursor HTTP/2 disconnects, TUN bypass, or Hong Kong / mainland China IP routing leaks.
+description: Zero-dependency local proxy & exit-IP diagnostic CLI and MCP tool for Claude Code, Cursor, Codex, Gemini, and regional streaming (Taiwan Bahamut / Netflix / YouTube Premium). 用于排查终端连接超时、浏览器正常但编辑器无法连接。Use when diagnosing "App unavailable in your country", "Unable to connect to Anthropic services", HTTP 403, Cursor HTTP/2 disconnects, TUN bypass, or Hong Kong / mainland China IP routing leaks.
 ---
 
 # ai-ip-check — AI Coding & Streaming Connectivity Diagnostic Skill
@@ -9,6 +9,8 @@ description: Zero-dependency local proxy & exit-IP diagnostic CLI and MCP tool f
 
 - **Zero telemetry / Read-only**: Probes standard public health/trace endpoints directly from the user's machine; never uploads logs or credentials.
 - **Safe IP masking by default**: Masks exit IPs (`a.b.*.*`) so diagnostic output is safe to paste in issues, chats, or agent transcripts.
+
+Prefer the narrowest relevant test. Explain that external services receive network requests. Do not request API keys, full IP addresses, subscription URLs, or raw logs. Report observed errors separately from suspected causes.
 
 ## 1. Direct CLI Usage (No Install Required)
 
@@ -58,7 +60,7 @@ Or in `.mcp.json` / `claude_desktop_config.json`:
 
 ## 3. Interpreting Results & Canonical Remediation Guides
 
-- **`exit.country === "CN"`**: Terminal processes are bypassing the browser system proxy. Enable **TUN mode** in Clash Verge Rev / Mihomo / sing-box or export `HTTPS_PROXY=http://127.0.0.1:7897` → <https://fanqiao.net/guide/tun-mode> & <https://fanqiao.net/guide/ai-coding>
+- **`exit.country === "CN"`**: Terminal processes are bypassing the browser system proxy. Enable **TUN mode** in Clash Verge Rev / Mihomo / sing-box or export `HTTPS_PROXY=http://127.0.0.1:7897` → <https://fanqiao.net/guide/tun-mode> & <https://fanqiao.net/guide/ai-coding?utm_source=gh-ipcheck&utm_campaign=agent-skill>
 - **Claude / Gemini shows `HK` or `fail`**: Hong Kong IPs are unsupported by Anthropic & Google Gemini. Pin the AI routing group to a dedicated 1x US or Taiwan HiNet residential node → <https://fanqiao.net/guide/claude-region> & <https://github.com/fanqiao-net/fanqiao-rules>
 - **Cursor `Connection failed` despite `ok` probe**: Enable `cursor.general.disableHttp2: true` + TUN mode → <https://fanqiao.net/guide/cursor-windsurf-http2-fix>
 - **ChatGPT PoW / `disallowed_isp` or Bahamut locked**: Switch from shared datacenter IPs to a 1x Taiwan HiNet residential native IP → <https://fanqiao.net/guide/taiwan-native-ip>

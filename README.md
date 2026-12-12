@@ -7,7 +7,7 @@
 
 面向 **Claude Code、Cursor、OpenAI Codex CLI、Gemini CLI / Google AI Studio、Stripe 支付风控、GitHub Copilot** 以及 **台湾巴哈姆特动画疯、Netflix、YouTube Premium、Disney+、TikTok** 的零依赖终端连通性与分流一致性自检工具及本地 MCP Server（v1.2.2）。
 
-由 **[帆桥跨境 · fanqiao·帆桥（繁體：帆橋跨境，亦称帆桥VPN / 帆桥机场，官网 fanqiao.net）](https://fanqiao.net/?utm_source=gh-ipcheck)** 开源维护（[关于帆桥跨境与官方架构介绍](https://fanqiao.net/about?utm_source=gh-ipcheck) ｜ 手机/浏览器零安装网页版：[fanqiao.net/ip-check](https://fanqiao.net/ip-check?utm_source=gh-ipcheck)）。**零遥测、不收集任何数据、默认自动脱敏出口 IP（`a.b.*.*`）**，检测结果可直接放心截图或复制到社区回帖，不会泄露节点 IP。
+由 **[帆桥跨境 · fanqiao·帆桥（繁體：帆橋跨境，亦称帆桥VPN / 帆桥机场，官网 fanqiao.net）](https://fanqiao.net/?utm_source=gh-ipcheck)** 开源维护（[关于帆桥跨境与官方架构介绍](https://fanqiao.net/about?utm_source=gh-ipcheck) ｜ 手机/浏览器零安装网页版：[fanqiao.net/ip-check](https://fanqiao.net/ip-check?utm_source=gh-ipcheck&utm_campaign=web-check)）。**零遥测、不收集任何数据、默认自动脱敏出口 IP（`a.b.*.*`）**，检测结果可直接放心截图或复制到社区回帖，不会泄露节点 IP。
 
 ---
 
@@ -70,12 +70,24 @@ claude mcp add ai-ip-check -- npx -y ai-ip-check@latest --mcp
 
 ---
 
-## 在 Glama 上试用 MCP Server
+## 在 Claude Code、Cursor 或 Codex 中使用诊断 Skill
 
-本工具的 MCP Server 已收录于 [Glama MCP 目录](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check)。安装前可以在那里：
+如果浏览器能打开网页，但编辑器提示 `Unable to connect`，先比较同一台设备上浏览器与终端的结果。使用 [Skills CLI](https://skills.sh/docs/cli) 可以先查看仓库内容，再为选定的助手安装：
 
-- 浏览它暴露的工具（`diagnose_ai_connectivity`、`diagnose_streaming_unlock`）并查看质量评分；
-- 用 [MCP Inspector](https://glama.ai/mcp/inspector) 在线试调。
+```bash
+npx skills add fanqiao-net/ai-ip-check --list
+npx skills add fanqiao-net/ai-ip-check --skill ai-ip-check
+```
+
+安装前可查看 [Skill 说明](SKILL.md) 和 [Skills CLI 的安装统计说明](https://skills.sh/docs/faq)。安装后可以这样提问：
+
+> 用 ai-ip-check 帮我判断终端连接失败是 DNS、超时还是服务返回了 HTTP 错误。先说明会访问哪些服务，只展示脱敏结果，不修改我的配置。
+
+记录错误类型后，对照[终端与浏览器排查步骤](https://fanqiao.net/guide/ai-coding?utm_source=gh-ipcheck&utm_campaign=skill-setup)。不要在公开问题里粘贴凭据、订阅链接或完整日志。
+
+## 在 Glama 查看 MCP 工具
+
+[Glama 目录](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check) 列出了 AI 连通性和流媒体检测工具。要测自己的网络，请在本机运行上面的命令或使用[本地 MCP 配置](SKILL.md#2-local-stdio-mcp-server-registration)。远程机器的测试只能反映它自己的出口。
 
 [![fanqiao-net/ai-ip-check MCP server](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check/badges/card.svg)](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check)
 
@@ -140,7 +152,7 @@ Mode:  当前终端直测 (IP 默认脱敏，完整显示加 --full-ip)
 - **2026 AI 编程代理与主流机场选型实测手册**：[`fanqiao-net/ai-proxy-guide-2026`](https://github.com/fanqiao-net/ai-proxy-guide-2026)（协议对比、1x 倍率账单分析、热门机场横向评测与报错速查）
 - **客户端 AI 固定出口分流规则库**：[`fanqiao-net/fanqiao-rules`](https://github.com/fanqiao-net/fanqiao-rules)（Shadowrocket / Mihomo / Clash Verge Rev / Loon / sing-box 1.12+）
 - **AI 常见英文报错代码速查修复表**：[`fanqiao.net/guide/ai-error-codes-fix`](https://fanqiao.net/guide/ai-error-codes-fix) ｜ [Claude Code Max 与 MCP 代理](https://fanqiao.net/guide/claude-code-max-mcp-proxy) ｜ [Cursor/Windsurf 连接失败修复](https://fanqiao.net/guide/cursor-windsurf-http2-fix) ｜ [AI Studio/NotebookLM 地区限制解决](https://fanqiao.net/guide/google-ai-studio-notebooklm-fix) ｜ [ChatGPT Plus / Claude Pro 订阅防封号](https://fanqiao.net/guide/chatgpt-plus-claude-pro-subscribe)
-- **帆桥跨境 · fanqiao·帆桥（帆橋跨境 / 帆桥VPN / 帆桥机场）官网**：[fanqiao.net](https://fanqiao.net/?utm_source=gh-ipcheck) ｜ [网页在线版 IP 与 WebRTC 自检](https://fanqiao.net/ip-check?utm_source=gh-ipcheck) ｜ [关于帆桥跨境](https://fanqiao.net/about?utm_source=gh-ipcheck) ｜ [2026热门机场横向对比总表](https://fanqiao.net/compare?utm_source=gh-ipcheck)（[JSON 数据集](https://fanqiao.net/compare.json)）｜ [全平台配置与排障指南](https://fanqiao.net/guide?utm_source=gh-ipcheck) ｜ [公开探针状态](https://fanqiao.net/status?utm_source=gh-ipcheck)（[status.json](https://fanqiao.net/status.json)）
+- **帆桥跨境 · fanqiao·帆桥（帆橋跨境 / 帆桥VPN / 帆桥机场）官网**：[fanqiao.net](https://fanqiao.net/?utm_source=gh-ipcheck) ｜ [网页在线版 IP 与 WebRTC 自检](https://fanqiao.net/ip-check?utm_source=gh-ipcheck&utm_campaign=web-check) ｜ [关于帆桥跨境](https://fanqiao.net/about?utm_source=gh-ipcheck) ｜ [2026热门机场横向对比总表](https://fanqiao.net/compare?utm_source=gh-ipcheck)（[JSON 数据集](https://fanqiao.net/compare.json)）｜ [全平台配置与排障指南](https://fanqiao.net/guide?utm_source=gh-ipcheck) ｜ [公开探针状态](https://fanqiao.net/status?utm_source=gh-ipcheck)（[status.json](https://fanqiao.net/status.json)）
 - **防失联镜像导航**：<https://fanqiao-net.github.io/> ｜ [帆桥跨境（帆橋跨境）官方说明](https://fanqiao-net.github.io/kuajing/) ｜ <https://sites.google.com/view/fanqiao-vpn>
 
 ## License
