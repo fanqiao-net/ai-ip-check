@@ -89,6 +89,13 @@ npx skills add fanqiao-net/ai-ip-check --skill ai-ip-check
 
 [Glama 目录](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check) 列出了 AI 连通性和流媒体检测工具。要测自己的网络，请在本机运行上面的命令或使用[本地 MCP 配置](SKILL.md#2-local-stdio-mcp-server-registration)。远程机器的测试只能反映它自己的出口。
 
+也可以用仓库根目录的 Dockerfile 启动 stdio 服务。容器的网络和宿主机可能不同，尤其是系统代理和 VPN 配置。
+
+```bash
+docker build -t ai-ip-check .
+docker run --rm -i ai-ip-check
+```
+
 [![fanqiao-net/ai-ip-check MCP server](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check/badges/card.svg)](https://glama.ai/mcp/servers/fanqiao-net/ai-ip-check)
 
 ## 输出示例
